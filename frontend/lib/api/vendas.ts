@@ -5,7 +5,7 @@ export interface Venda {
   cliente: string;
   vendedor: string;
   dataVenda: string;
-  produto: string;
+  software: string;
   categoria: string;
   quantidade: number;
   valorUnitario: number;
@@ -13,6 +13,20 @@ export interface Venda {
   status: 'ativa' | 'cancelada' | 'finalizada';
   observacoes?: string;
   formaPagamento: string;
+  // payment fields
+  paymentStatus?: 'pendente' | 'parcial' | 'pago';
+  installments?: number;
+  installmentsPaid?: number;
+  amountPaid?: number;
+  numeroParcelas?: number;
+  parcelas?: {
+    id: number;
+    numeroParcela: number;
+    valor: number;
+    dataVencimento: string;
+    status: 'pendente' | 'pago' | 'atrasado';
+    dataPagamento?: string;
+  }[];
   criadoEm: string;
   atualizadoEm: string;
 }
@@ -21,12 +35,13 @@ export interface CreateVendaDto {
   cliente: string;
   vendedor: string;
   dataVenda: string;
-  produto: string;
+  software: string;
   categoria: string;
   quantidade: number;
   valorUnitario: number;
   formaPagamento: string;
   observacoes?: string;
+  numeroParcelas?: number;
 }
 
 export interface UpdateVendaDto extends Partial<CreateVendaDto> {
@@ -110,4 +125,26 @@ export const vendaApi = {
       throw new Error('Erro ao deletar venda');
     }
   },
+
+  // Atualizar campos de pagamento
+  async updatePayment(id: string, payment: { installments?: number; installmentsPaid?: number; amountPaid?: number; paymentStatus?: 'pendente' | 'parcial' | 'pago' }): Promise<Venda> {
+    const response = await fetch(`${API_BASE_URL}/vendas/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payment),
+    })
+    if (!response.ok) throw new Error('Erro ao atualizar pagamento')
+    return response.json()
+  },
+
+  // Registrar uma parcela paga (chamada POST para backend opcional)
+  async registerInstallment(id: string, amount: number): Promise<Venda> {
+    const response = await fetch(`${API_BASE_URL}/vendas/${id}/installment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount }),
+    })
+    if (!response.ok) throw new Error('Erro ao registrar parcela')
+    return response.json()
+  }
 };

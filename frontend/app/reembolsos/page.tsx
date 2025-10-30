@@ -117,7 +117,7 @@ export default function ReembolsosPage() {
       const t = filtroTexto.toLowerCase()
       setReembolsosFiltrados(
         porStatus.filter(r =>
-          [r.funcionario, r.categoria, r.descricao, String(r.id)].some(v => String(v || '').toLowerCase().includes(t))
+          [ r.membro, r.categoria, r.descricao, String(r.id)].some(v => String(v || '').toLowerCase().includes(t))
         )
       )
     }
@@ -252,10 +252,10 @@ export default function ReembolsosPage() {
                   ) : (
                     <Table>
                       <TableHeader className="sticky top-0 z-10 bg-black">
-                        <TableRow className="border-gray-800">
-                          <TableHead className="text-gray-300">ID</TableHead>
-                          <TableHead className="text-gray-300">Funcionário</TableHead>
-                          <TableHead className="text-gray-300">Categoria</TableHead>
+              <TableRow className="border-gray-800">
+                <TableHead className="text-gray-300">Colaborador</TableHead>
+                          <TableHead className="text-gray-300">Nome</TableHead>
+                <TableHead className="text-gray-300">Categoria</TableHead>
                           <TableHead className="text-gray-300">Descrição</TableHead>
                           <TableHead className="text-gray-300">Valor</TableHead>
                           <TableHead className="text-gray-300">Data</TableHead>
@@ -279,8 +279,8 @@ export default function ReembolsosPage() {
                               key={reembolso.id}
                               className={`border-gray-800 hover:bg-gray-950 ${idx % 2 === 0 ? "bg-black" : "bg-gray-950/60"}`}
                             >
-                              <TableCell className="font-mono text-white">#{reembolso.id}</TableCell>
-                              <TableCell className="text-white">{reembolso.funcionario}</TableCell>
+                              <TableCell className="font-mono text-white">{((reembolso.tipo ?? 'membro').charAt(0).toUpperCase() + (reembolso.tipo ?? 'membro').slice(1))}</TableCell>
+                              <TableCell className="text-white">{reembolso.membro}</TableCell>
                               <TableCell className="text-white capitalize">{reembolso.categoria}</TableCell>
                               <TableCell className="text-white max-w-[200px] truncate" title={reembolso.descricao}>
                                 {reembolso.descricao}

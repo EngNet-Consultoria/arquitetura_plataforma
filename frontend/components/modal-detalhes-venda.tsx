@@ -1,5 +1,6 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import type { Venda } from "@/lib/api/vendas"
 
 interface ModalDetalhesVendaProps {
@@ -92,8 +93,8 @@ export function ModalDetalhesVenda({ venda, isOpen, onClose, onFinalizar, onCanc
           {/* Produto */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-medium text-gray-300">Produto</label>
-              <p className="text-white mt-1">{venda.produto}</p>
+              <label className="text-sm font-medium text-gray-300">Software</label>
+              <p className="text-white mt-1">{venda.software}</p>
             </div>
             <div>
               <label className="text-sm font-medium text-gray-300">Categoria</label>
@@ -120,6 +121,24 @@ export function ModalDetalhesVenda({ venda, isOpen, onClose, onFinalizar, onCanc
             <div>
               <label className="text-sm font-medium text-gray-300">Observações</label>
               <p className="text-white mt-1 bg-gray-950 p-3 rounded border border-gray-800">{venda.observacoes}</p>
+            </div>
+          )}
+
+          {/* Detalhes do Parcelamento */}
+          {venda.parcelas && venda.parcelas.length > 0 && (
+            <div>
+              <h4 className="font-semibold text-white mb-2">Detalhes do Parcelamento</h4>
+              <div className="space-y-2">
+                {venda.parcelas.sort((a, b) => a.numeroParcela - b.numeroParcela).map((p) => (
+                  <div key={p.id} className="flex justify-between items-center p-2 bg-gray-800 rounded-md">
+                    <span className="text-sm text-gray-300">Parcela {p.numeroParcela} | Venc: {formatDate(p.dataVencimento)}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-white">{fmtBRL(p.valor)}</span>
+                      <Badge className={p.status === 'pago' ? 'bg-green-500/15 text-green-400 border-green-500/20' : p.status === 'atrasado' ? 'bg-red-500/15 text-red-400 border-red-500/20' : 'bg-yellow-500/15 text-yellow-400 border-yellow-500/20'}>{p.status}</Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

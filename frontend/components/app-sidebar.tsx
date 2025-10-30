@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BarChart3, Building2, LayoutDashboard, Package, Receipt, ShoppingCart, Users, ChevronLeft, ChevronRight } from 'lucide-react'
+import { BarChart3, Building2, LayoutDashboard, Database, Receipt, ShoppingCart, Users, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -18,7 +18,7 @@ const navItems: NavItem[] = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
   { name: "Reembolsos", href: "/reembolsos", icon: Receipt },
   { name: "Vendas", href: "/vendas", icon: ShoppingCart },
-  { name: "Estoque", href: "/estoque", icon: Package },
+  { name: "Softwares", href: "/softwares", icon: Database },
   { name: "Clientes", href: "/clientes", icon: Users },
   { name: "Relatórios", href: "/relatorios", icon: BarChart3 },
 ]
@@ -49,10 +49,11 @@ export function AppSidebar({ initialCollapsed = false, onToggle }: AppSidebarPro
       <div className="flex h-16 items-center gap-3 px-4">
         <div className="relative">
           <div className="absolute inset-0 rounded-lg bg-orange-500/20 blur-md" aria-hidden="true" />
-          <Building2 className="relative h-7 w-7 text-orange-500" aria-hidden="true" />
+          {}
+          <img src="/logo.png" alt="Engnet Plataforma" className="relative h-7 w-7 rounded-md object-cover" />
         </div>
         <span className={cn("truncate text-lg font-semibold text-white tracking-wide", collapsed && "hidden")}>
-          ERP System
+          Engnet Plataforma
         </span>
       </div>
 

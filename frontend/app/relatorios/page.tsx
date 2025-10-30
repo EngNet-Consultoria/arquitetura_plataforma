@@ -130,11 +130,11 @@ export default function RelatoriosPage() {
               {/* Lista dinâmica de relatórios com dados mockados para demonstração */}
               {[
                 { nome: "Vendas Mensais", tipo: "Vendas", periodo: "Mensal", atualizacao: "Hoje, 09:30", tamanho: "2.3 MB", status: "Disponível" },
-                { nome: "Estoque Detalhado", tipo: "Estoque", periodo: "Semanal", atualizacao: "Ontem, 18:45", tamanho: "1.8 MB", status: "Disponível" },
+                { nome: "Software Licenciados", tipo: "Software", periodo: "Semanal", atualizacao: "Ontem, 18:45", tamanho: "1.8 MB", status: "Disponível" },
                 { nome: "Clientes Ativos", tipo: "Clientes", periodo: "Mensal", atualizacao: "Hoje, 14:20", tamanho: "945 KB", status: "Disponível" },
                 { nome: "Reembolsos Pendentes", tipo: "Financeiro", periodo: "Diário", atualizacao: "Hoje, 16:15", tamanho: "567 KB", status: "Processando" },
                 { nome: "Performance de Vendas", tipo: "Análise", periodo: "Trimestral", atualizacao: "2 dias atrás", tamanho: "4.1 MB", status: "Disponível" },
-                { nome: "Produtos Mais Vendidos", tipo: "Estoque", periodo: "Mensal", atualizacao: "Hoje, 11:00", tamanho: "1.2 MB", status: "Disponível" },
+                { nome: "Softwares Mais Reembolsados", tipo: "Software", periodo: "Mensal", atualizacao: "Hoje, 11:00", tamanho: "1.2 MB", status: "Disponível" },
                 { nome: "Fluxo de Caixa", tipo: "Financeiro", periodo: "Mensal", atualizacao: "Processando...", tamanho: "-", status: "Processando" },
               ].map((relatorio, index) => (
                 <TableRow key={index} className="border-gray-800 hover:bg-gray-900">

@@ -19,7 +19,8 @@ export default function NovoReembolsoPage() {
   const [arquivos, setArquivos] = useState<File[]>([])
   const [valor, setValor] = useState<number>(0)
   const [categoria, setCategoria] = useState<string>("combustivel")
-  const [funcionario, setFuncionario] = useState<string>("João Silva")
+  const [membro, setMembro] = useState<string>("João Silva")
+  const [tipo, setTipo] = useState<string>("membro")
   const [dataDespesa, setDataDespesa] = useState<string>("")
   const [descricao, setDescricao] = useState<string>("")
   const [justificativa, setJustificativa] = useState<string>("")
@@ -54,8 +55,7 @@ export default function NovoReembolsoPage() {
           variant: "destructive",
         })
         return false
-      }
-
+      } 
       // Validar tamanho (5MB máximo)
       const tamanhoMaximo = 5 * 1024 * 1024 // 5MB
       if (file.size > tamanhoMaximo) {
@@ -98,7 +98,8 @@ export default function NovoReembolsoPage() {
       const nomesArquivos = arquivos.map(arquivo => arquivo.name)
 
       const dadosReembolso: CriarReembolsoDto = {
-        funcionario,
+        membro,
+        tipo: tipo as any,
         dataDespesa,
         categoria,
         valor,
@@ -106,7 +107,6 @@ export default function NovoReembolsoPage() {
         justificativa: justificativa || undefined,
         anexos: nomesArquivos.length > 0 ? nomesArquivos : undefined,
       }
-
       const resultado = await reembolsoAPI.criarReembolso(dadosReembolso)
 
       toast({
@@ -151,15 +151,29 @@ export default function NovoReembolsoPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-3">
                 <div className="space-y-2">
-                  <Label htmlFor="funcionario" className="text-gray-300">
-                    Funcionário
+                  <Label htmlFor="tipo" className="text-gray-300">
+                    Tipo
+                  </Label>
+                  <Select defaultValue={tipo} onValueChange={setTipo}>
+                    <SelectTrigger className="border-gray-800 bg-gray-950 text-white">
+                      <SelectValue placeholder="Selecione o tipo" />
+                    </SelectTrigger>
+                    <SelectContent className="border-gray-800 bg-black text-gray-200">
+                      <SelectItem value="membro">Membro</SelectItem>
+                      <SelectItem value="cliente">Cliente</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="membro" className="text-gray-300">
+                    Nome
                   </Label>
                   <Input
-                    id="funcionario"
-                    value={funcionario}
-                    onChange={(e) => setFuncionario(e.target.value)}
+                    id="membro"
+                    value={membro}
+                    onChange={(e) => setMembro(e.target.value)}
                     className="border-gray-800 bg-gray-950 text-white"
                     required
                   />
@@ -194,6 +208,7 @@ export default function NovoReembolsoPage() {
                       <SelectItem value="transporte">Transporte</SelectItem>
                       <SelectItem value="hospedagem">Hospedagem</SelectItem>
                       <SelectItem value="material">Material de Escritório</SelectItem>
+                      <SelectItem value="software">Software</SelectItem>
                       <SelectItem value="outros">Outros</SelectItem>
                     </SelectContent>
                   </Select>

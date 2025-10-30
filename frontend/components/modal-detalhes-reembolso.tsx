@@ -53,8 +53,12 @@ export function ModalDetalhesReembolso({
           {/* Informações principais */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-medium text-gray-300">Funcionário</label>
-              <p className="text-white mt-1">{reembolso.funcionario}</p>
+              <label className="text-sm font-medium text-gray-300">Colaborador</label>
+              <p className="text-white mt-1">{((reembolso.tipo ?? 'membro').charAt(0).toUpperCase() + (reembolso.tipo ?? 'membro').slice(1))}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-300">Nome</label>
+              <p className="text-white mt-1">{reembolso.membro}</p>
             </div>
             <div>
               <label className="text-sm font-medium text-gray-300">Data da Despesa</label>

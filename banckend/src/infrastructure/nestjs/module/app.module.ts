@@ -5,9 +5,16 @@ import databaseConfig from "../config/database.config";
 import {AuthModule} from "./auth.module";
 import {ReembolsoModule} from "./reembolso.module";
 import {VendaModule} from "./venda.module";
-import {ProdutoModule} from "./produto.module";
+import {SoftwareModule} from "../../../application/software/software.module";
 import {UserModule} from "./user.module";
 import {MovimentacaoModule} from "../movimentacao.module";
+import { SeedService } from '../seed/seed.service';
+import { SeedController } from '../seed/seed.controller';
+import { Software } from '../config/entity/software/software.entity';
+import { Venda } from '../config/entity/venda/venda.entity';
+import { Reembolso } from '../config/entity/reembolso/reembolso.entity';
+import { UserEntity } from '../config/entity/user/user.entity';
+import { SoftwaresController } from '../../../controllers/softwares.controller';
 
 
 @Module({
@@ -15,7 +22,7 @@ import {MovimentacaoModule} from "../movimentacao.module";
       AuthModule,
   ReembolsoModule,
       VendaModule,
-      ProdutoModule,
+      SoftwareModule,
   UserModule,
       MovimentacaoModule,
     ConfigModule.forRoot({
@@ -39,8 +46,11 @@ import {MovimentacaoModule} from "../movimentacao.module";
             autoLoadEntities: true,
             synchronize: true,
         }),
-      }),],
-  controllers: [],
-  providers: [],
+      }),
+      // Repositórios necessários no serviço de seed
+      TypeOrmModule.forFeature([Software, Venda, Reembolso, UserEntity])
+  ],
+  controllers: [SeedController, SoftwaresController],
+  providers: [SeedService],
 })
 export class AppModule {}

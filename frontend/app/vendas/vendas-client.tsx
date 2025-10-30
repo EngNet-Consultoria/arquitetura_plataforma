@@ -16,6 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowUp, ArrowDown, DollarSign, ShoppingCart, TrendingUp, Users } from 'lucide-react'
 import { vendaApi, type Venda } from "@/lib/api/vendas"
 import { ModalDetalhesVenda } from "@/components/modal-detalhes-venda"
+import { ModalRegistrarParcela } from "@/components/modal-registrar-parcela"
+import { useToast } from "@/hooks/use-toast"
 
 function fmtBRL(n: number) { return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) }
 function parseDateLocal(dateStr: string) {
@@ -58,13 +60,17 @@ export default function VendasClient() {
   const [novaVenda, setNovaVenda] = useState({
     cliente: "",
     vendedor: "",
-    produto: "",
+    software: "",
     categoria: "",
     quantidade: "",
     valorUnitario: "",
     formaPagamento: "",
-    observacoes: ""
+    observacoes: "",
+    numeroParcelas: "1"
   })
+  const handleInputChange = (campo: keyof typeof novaVenda, valor: string) => {
+    setNovaVenda(prev => ({ ...prev, [campo]: valor }))
+  }
   const [isLoading, setIsLoading] = useState(false)
 
   // Filters
@@ -81,22 +87,24 @@ export default function VendasClient() {
   const [dadosEdicao, setDadosEdicao] = useState<{
     cliente: string
     vendedor: string
-    produto: string
+    software: string
     categoria: string
     quantidade: string
     valorUnitario: string
     formaPagamento: string
     observacoes: string
+    numeroParcelas?: string
     status: 'ativa' | 'cancelada' | 'finalizada'
   }>({
     cliente: "",
     vendedor: "",
-    produto: "",
+    software: "",
     categoria: "",
     quantidade: "",
     valorUnitario: "",
     formaPagamento: "",
     observacoes: "",
+    numeroParcelas: "1",
     status: 'ativa'
   })
 
@@ -138,7 +146,7 @@ export default function VendasClient() {
       setVendasFiltradas(
         vendas.filter(v =>
           (v.cliente || "").toLowerCase().includes(t) ||
-          (v.produto || "").toLowerCase().includes(t) ||
+          (v.software || "").toLowerCase().includes(t) ||
           (v.vendedor || "").toLowerCase().includes(t) ||
           String(v.id).includes(filtroTexto)
         )
@@ -146,9 +154,10 @@ export default function VendasClient() {
     }
   }, [filtroTexto, vendas])
 
-  const handleInputChange = (campo: keyof typeof novaVenda, valor: string) => {
-    setNovaVenda(prev => ({ ...prev, [campo]: valor }))
-  }
+  // Registrar parcela modal
+  const [isRegistrarModalOpen, setIsRegistrarModalOpen] = useState(false)
+  const [registrarVendaId, setRegistrarVendaId] = useState<string | null>(null)
+  const { toast } = useToast()
 
   const handleCriarVenda = async () => {
     setIsLoading(true)
@@ -159,15 +168,16 @@ export default function VendasClient() {
       const dd = String(hojeLocal.getDate()).padStart(2, '0')
       const vendaParaCriar = {
         cliente: novaVenda.cliente,
-        vendedor: novaVenda.vendedor,
-        produto: novaVenda.produto,
+  vendedor: novaVenda.vendedor || "",
+        software: novaVenda.software,
         categoria: novaVenda.categoria,
-        quantidade: parseInt(novaVenda.quantidade || '0'),
+        quantidade: novaVenda.quantidade ? parseInt(novaVenda.quantidade) : 1,
         valorUnitario: parseFloat(novaVenda.valorUnitario || '0'),
         formaPagamento: novaVenda.formaPagamento,
         // enviar como 'YYYY-MM-DD' para persistência exata no campo 'date'
         dataVenda: `${yyyy}-${mm}-${dd}`,
-        observacoes: novaVenda.observacoes
+        observacoes: novaVenda.observacoes,
+        numeroParcelas: novaVenda.numeroParcelas ? Number(novaVenda.numeroParcelas) : undefined
       }
       const criada = await vendaApi.create(vendaParaCriar)
       // normaliza imediatamente
@@ -178,7 +188,7 @@ export default function VendasClient() {
       } as Venda
       setVendas(prev => [...prev, criadaNorm])
       setIsModalOpen(false)
-      setNovaVenda({ cliente: "", vendedor: "", produto: "", categoria: "", quantidade: "", valorUnitario: "", formaPagamento: "", observacoes: "" })
+      setNovaVenda({ cliente: "", vendedor: "", software: "", categoria: "", quantidade: "", valorUnitario: "", formaPagamento: "", observacoes: "", numeroParcelas: "1" })
     } catch (e) {
       console.error("Erro ao criar venda:", e)
     } finally {
@@ -196,12 +206,13 @@ export default function VendasClient() {
     setDadosEdicao({
       cliente: v.cliente,
       vendedor: v.vendedor,
-      produto: v.produto,
+      software: v.software,
       categoria: v.categoria,
       quantidade: String(v.quantidade ?? 1),
       valorUnitario: String(v.valorUnitario ?? 0),
       formaPagamento: v.formaPagamento,
       observacoes: v.observacoes || "",
+      numeroParcelas: v.numeroParcelas ? String(v.numeroParcelas) : "1",
       status: v.status
     })
     setIsEditModalOpen(true)
@@ -218,12 +229,13 @@ export default function VendasClient() {
       const atualizada = await vendaApi.update(vendaEditando.id, {
         cliente: dadosEdicao.cliente,
         vendedor: dadosEdicao.vendedor,
-        produto: dadosEdicao.produto,
+        software: dadosEdicao.software,
         categoria: dadosEdicao.categoria,
         quantidade: parseInt(dadosEdicao.quantidade || '0'),
         valorUnitario: parseFloat(dadosEdicao.valorUnitario || '0'),
         formaPagamento: dadosEdicao.formaPagamento,
         observacoes: dadosEdicao.observacoes,
+        numeroParcelas: dadosEdicao.numeroParcelas ? Number(dadosEdicao.numeroParcelas) : undefined,
         status: dadosEdicao.status
       })
       setVendas(prev => prev.map(x => x.id === atualizada.id ? atualizada : x))
@@ -387,10 +399,10 @@ export default function VendasClient() {
               <Table>
                 <TableHeader>
                   <TableRow className="border-gray-800">
-                    <TableHead className="text-gray-300">ID</TableHead>
                     <TableHead className="text-gray-300">Cliente</TableHead>
-                    <TableHead className="text-gray-300">Produto</TableHead>
-                    <TableHead className="text-gray-300">Total</TableHead>
+                    <TableHead className="text-gray-300">Software</TableHead>
+                    <TableHead className="text-gray-300">Preço</TableHead>
+                    <TableHead className="text-gray-300">Restante</TableHead>
                     <TableHead className="text-gray-300">Data</TableHead>
                     <TableHead className="text-gray-300">Status</TableHead>
                     <TableHead className="text-gray-300">Ações</TableHead>
@@ -399,17 +411,29 @@ export default function VendasClient() {
                 <TableBody>
                   {vendasFiltradas.map((v) => {
                     const total = v.valorTotal ?? v.valorUnitario * (v.quantidade ?? 1)
+                    const paid = typeof v.amountPaid === 'number'
+                      ? v.amountPaid
+                      : (v.parcelas ? v.parcelas.filter(p => p.status === 'pago').reduce((s, p) => s + (p.valor || 0), 0) : 0)
+                    // Restante is only meaningful for parcelado (installments > 0)
+                    const isParcelado = !!(v.installments && v.installments > 0) || !!(v.numeroParcelas && Number(v.numeroParcelas) > 1)
+                    const restante = isParcelado ? Math.max(0, (total || 0) - (paid || 0)) : 0
                     return (
                       <TableRow key={v.id} className="border-gray-800 hover:bg-gray-900">
-                        <TableCell className="text-white font-medium">{v.id}</TableCell>
                         <TableCell className="text-white">{v.cliente}</TableCell>
-                        <TableCell className="text-gray-300">{v.produto}</TableCell>
+                        <TableCell className="text-gray-300">{v.software}</TableCell>
                         <TableCell className="text-white font-medium">{fmtBRL(total)}</TableCell>
+                        <TableCell className="text-white font-medium">{fmtBRL(restante)}</TableCell>
                         <TableCell className="text-gray-300">{formatDateCell(v.dataVenda)}</TableCell>
-                        <TableCell>
-                          <Badge className={v.status === 'finalizada' ? 'bg-green-500/15 text-green-400 border-green-500/20' : v.status === 'cancelada' ? 'bg-red-500/15 text-red-400 border-red-500/20' : 'bg-yellow-500/15 text-yellow-400 border-yellow-500/20'}>
-                            {v.status}
-                          </Badge>
+                        <TableCell className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <Badge className={v.status === 'finalizada' ? 'bg-green-500/15 text-green-400 border-green-500/20' : v.status === 'cancelada' ? 'bg-red-500/15 text-red-400 border-red-500/20' : 'bg-yellow-500/15 text-yellow-400 border-yellow-500/20'}>
+                              {v.status}
+                            </Badge>
+                            {/* Payment summary */}
+                            <div className="text-xs text-gray-400">
+                              {v.installments ? `${v.installmentsPaid ?? 0}/${v.installments} parcelas` : null}
+                            </div>
+                          </div>
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-wrap gap-2">
@@ -419,6 +443,7 @@ export default function VendasClient() {
                               <>
                                 <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => handleUpdateStatus(v, 'finalizada')}>Finalizar</Button>
                                 <Button size="sm" variant="outline" className="border-red-600 text-red-400 hover:bg-red-600/10" onClick={() => handleUpdateStatus(v, 'cancelada')}>Cancelar</Button>
+                                <Button size="sm" variant="secondary" onClick={() => { setRegistrarVendaId(v.id); setIsRegistrarModalOpen(true); }}>Registrar Parcela</Button>
                               </>
                             )}
                           </div>
@@ -442,21 +467,28 @@ export default function VendasClient() {
               <Table>
                 <TableHeader>
                   <TableRow className="border-gray-800">
-                    <TableHead className="text-gray-300">ID</TableHead>
                     <TableHead className="text-gray-300">Cliente</TableHead>
-                    <TableHead className="text-gray-300">Total</TableHead>
+                    <TableHead className="text-gray-300">Preço</TableHead>
+                    <TableHead className="text-gray-300">Restante</TableHead>
                     <TableHead className="text-gray-300">Data</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {concluidas.map((v) => (
-                    <TableRow key={v.id} className="border-gray-800 hover:bg-gray-900">
-                      <TableCell className="text-white font-medium">{v.id}</TableCell>
-                      <TableCell className="text-white">{v.cliente}</TableCell>
-                      <TableCell className="text-white font-medium">{fmtBRL(v.valorTotal ?? v.valorUnitario * (v.quantidade ?? 1))}</TableCell>
-                      <TableCell className="text-gray-300">{formatDateCell(v.dataVenda)}</TableCell>
-                    </TableRow>
-                  ))}
+                  {canceladas.map((v) => {
+                        const total = v.valorTotal ?? v.valorUnitario * (v.quantidade ?? 1)
+                        const paid = typeof v.amountPaid === 'number'
+                          ? v.amountPaid
+                          : (v.parcelas ? v.parcelas.filter(p => p.status === 'pago').reduce((s, p) => s + (p.valor || 0), 0) : 0)
+                        const restante = Math.max(0, (total || 0) - (paid || 0))
+                        return (
+                          <TableRow key={v.id} className="border-gray-800 hover:bg-gray-900">
+                          <TableCell className="text-white">{v.cliente}</TableCell>
+                          <TableCell className="text-white font-medium">{fmtBRL(total)}</TableCell>
+                          <TableCell className="text-white font-medium">{fmtBRL(restante)}</TableCell>
+                          <TableCell className="text-gray-300">{formatDateCell(v.dataVenda)}</TableCell>
+                        </TableRow>
+                        )
+                    })}
                 </TableBody>
               </Table>
             </CardContent>
@@ -473,28 +505,35 @@ export default function VendasClient() {
               <Table>
                 <TableHeader>
                   <TableRow className="border-gray-800">
-                    <TableHead className="text-gray-300">ID</TableHead>
                     <TableHead className="text-gray-300">Cliente</TableHead>
-                    <TableHead className="text-gray-300">Total</TableHead>
+                    <TableHead className="text-gray-300">Preço</TableHead>
+                    <TableHead className="text-gray-300">Restante</TableHead>
                     <TableHead className="text-gray-300">Data</TableHead>
                     <TableHead className="text-gray-300">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {ativas.map((v) => (
-                    <TableRow key={v.id} className="border-gray-800 hover:bg-gray-900">
-                      <TableCell className="text-white font-medium">{v.id}</TableCell>
-                      <TableCell className="text-white">{v.cliente}</TableCell>
-                      <TableCell className="text-white font-medium">{fmtBRL(v.valorTotal ?? v.valorUnitario * (v.quantidade ?? 1))}</TableCell>
-                      <TableCell className="text-gray-300">{formatDateCell(v.dataVenda)}</TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => handleUpdateStatus(v, 'finalizada')}>Finalizar</Button>
-                          <Button size="sm" variant="outline" className="border-red-600 text-red-400 hover:bg-red-600/10" onClick={() => handleUpdateStatus(v, 'cancelada')}>Cancelar</Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {ativas.map((v) => {
+                    const total = v.valorTotal ?? v.valorUnitario * (v.quantidade ?? 1)
+                    const paid = typeof v.amountPaid === 'number'
+                      ? v.amountPaid
+                      : (v.parcelas ? v.parcelas.filter(p => p.status === 'pago').reduce((s, p) => s + (p.valor || 0), 0) : 0)
+                    const restante = Math.max(0, (total || 0) - (paid || 0))
+                    return (
+                      <TableRow key={v.id} className="border-gray-800 hover:bg-gray-900">
+                        <TableCell className="text-white">{v.cliente}</TableCell>
+                        <TableCell className="text-white font-medium">{fmtBRL(total)}</TableCell>
+                        <TableCell className="text-white font-medium">{fmtBRL(restante)}</TableCell>
+                        <TableCell className="text-gray-300">{formatDateCell(v.dataVenda)}</TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => handleUpdateStatus(v, 'finalizada')}>Finalizar</Button>
+                            <Button size="sm" variant="outline" className="border-red-600 text-red-400 hover:bg-red-600/10" onClick={() => handleUpdateStatus(v, 'cancelada')}>Cancelar</Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
                 </TableBody>
               </Table>
             </CardContent>
@@ -514,7 +553,6 @@ export default function VendasClient() {
                 <Table>
                   <TableHeader>
                     <TableRow className="border-gray-800">
-                      <TableHead className="text-gray-300">ID</TableHead>
                       <TableHead className="text-gray-300">Cliente</TableHead>
                       <TableHead className="text-gray-300">Total</TableHead>
                       <TableHead className="text-gray-300">Data</TableHead>
@@ -522,8 +560,7 @@ export default function VendasClient() {
                   </TableHeader>
                   <TableBody>
                     {canceladas.map((v) => (
-                      <TableRow key={v.id} className="border-gray-800 hover:bg-gray-900">
-                        <TableCell className="text-white font-medium">{v.id}</TableCell>
+                        <TableRow key={v.id} className="border-gray-800 hover:bg-gray-900">
                         <TableCell className="text-white">{v.cliente}</TableCell>
                         <TableCell className="text-white font-medium">{fmtBRL(v.valorTotal ?? v.valorUnitario * (v.quantidade ?? 1))}</TableCell>
                         <TableCell className="text-gray-300">{formatDateCell(v.dataVenda)}</TableCell>
@@ -544,33 +581,25 @@ export default function VendasClient() {
             <DialogTitle>Nova Venda</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div>
                 <Label htmlFor="cliente" className="text-gray-300">Cliente</Label>
                 <Input id="cliente" className="bg-gray-900 border-gray-700 text-white" value={novaVenda.cliente} onChange={e => handleInputChange('cliente', e.target.value)} />
               </div>
-              <div>
-                <Label htmlFor="vendedor" className="text-gray-300">Vendedor</Label>
-                <Input id="vendedor" className="bg-gray-900 border-gray-700 text-white" value={novaVenda.vendedor} onChange={e => handleInputChange('vendedor', e.target.value)} />
-              </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="produto" className="text-gray-300">Produto</Label>
-                <Input id="produto" className="bg-gray-900 border-gray-700 text-white" value={novaVenda.produto} onChange={e => handleInputChange('produto', e.target.value)} />
+                <Label htmlFor="software" className="text-gray-300">Software</Label>
+                <Input id="software" className="bg-gray-900 border-gray-700 text-white" value={novaVenda.software} onChange={e => handleInputChange('software', e.target.value)} />
               </div>
               <div>
                 <Label htmlFor="categoria" className="text-gray-300">Categoria</Label>
                 <Input id="categoria" className="bg-gray-900 border-gray-700 text-white" value={novaVenda.categoria} onChange={e => handleInputChange('categoria', e.target.value)} />
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="quantidade" className="text-gray-300">Quantidade</Label>
-                <Input id="quantidade" type="number" className="bg-gray-900 border-gray-700 text-white" value={novaVenda.quantidade} onChange={e => handleInputChange('quantidade', e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="valorUnitario" className="text-gray-300">Valor Unitário</Label>
+                <Label htmlFor="valorUnitario" className="text-gray-300">Preço</Label>
                 <Input id="valorUnitario" type="number" step="0.01" className="bg-gray-900 border-gray-700 text-white" value={novaVenda.valorUnitario} onChange={e => handleInputChange('valorUnitario', e.target.value)} />
               </div>
               <div>
@@ -589,13 +618,33 @@ export default function VendasClient() {
                 </Select>
               </div>
             </div>
+            {/* Mostrar número de parcelas somente para cartão de crédito (na edição) */}
+            {dadosEdicao.formaPagamento === 'cartao_credito' && (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="edit-numeroParcelas" className="text-gray-300">Número de Parcelas</Label>
+                  <Input id="edit-numeroParcelas" type="number" min={1} value={dadosEdicao.numeroParcelas} onChange={(e) => handleEdicaoChange('numeroParcelas' as any, e.target.value)} className="bg-gray-900 border-gray-700 text-white" />
+                  <p className="text-xs text-gray-500 mt-1">Defina 1 para pagamento à vista.</p>
+                </div>
+              </div>
+            )}
+            {/* Mostrar número de parcelas somente para cartão de crédito */}
+            {novaVenda.formaPagamento === 'cartao_credito' && (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="numeroParcelas" className="text-gray-300">Número de Parcelas</Label>
+                  <Input id="numeroParcelas" type="number" min={1} value={novaVenda.numeroParcelas} onChange={(e) => handleInputChange('numeroParcelas' as any, e.target.value)} className="bg-gray-900 border-gray-700 text-white" />
+                  <p className="text-xs text-gray-500 mt-1">Defina 1 para pagamento à vista.</p>
+                </div>
+              </div>
+            )}
             <div>
               <Label htmlFor="observacoes" className="text-gray-300">Observações (Opcional)</Label>
               <Input id="observacoes" className="bg-gray-900 border-gray-700 text-white" value={novaVenda.observacoes} onChange={e => handleInputChange('observacoes', e.target.value)} />
             </div>
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="outline" className="border-gray-700 text-gray-300 hover:bg-gray-800" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
-              <Button className="bg-orange-500 hover:bg-orange-600" onClick={handleCriarVenda} disabled={isLoading || !novaVenda.cliente || !novaVenda.produto || !novaVenda.quantidade || !novaVenda.valorUnitario}>{isLoading ? 'Criando...' : 'Criar Venda'}</Button>
+              <Button className="bg-orange-500 hover:bg-orange-600" onClick={handleCriarVenda} disabled={isLoading || !novaVenda.cliente || !novaVenda.software || !novaVenda.valorUnitario}>{isLoading ? 'Criando...' : 'Criar Venda'}</Button>
             </div>
           </div>
         </DialogContent>
@@ -620,8 +669,8 @@ export default function VendasClient() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="edit-produto" className="text-gray-300">Produto</Label>
-                <Input id="edit-produto" className="bg-gray-900 border-gray-700 text-white" value={dadosEdicao.produto} onChange={(e) => handleEdicaoChange('produto', e.target.value)} />
+                <Label htmlFor="edit-software" className="text-gray-300">Software</Label>
+                <Input id="edit-software" className="bg-gray-900 border-gray-700 text-white" value={dadosEdicao.software} onChange={(e) => handleEdicaoChange('software', e.target.value)} />
               </div>
               <div>
                 <Label htmlFor="edit-categoria" className="text-gray-300">Categoria</Label>
@@ -659,13 +708,40 @@ export default function VendasClient() {
             </div>
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="outline" className="border-gray-700 text-gray-300 hover:bg-gray-800" onClick={() => setIsEditModalOpen(false)}>Cancelar</Button>
-              <Button className="bg-orange-500 hover:bg-orange-600" onClick={handleSalvarEdicao} disabled={isLoading || !dadosEdicao.cliente || !dadosEdicao.produto || !dadosEdicao.quantidade || !dadosEdicao.valorUnitario}>{isLoading ? 'Salvando...' : 'Salvar Alterações'}</Button>
+              <Button className="bg-orange-500 hover:bg-orange-600" onClick={handleSalvarEdicao} disabled={isLoading || !dadosEdicao.cliente || !dadosEdicao.software || !dadosEdicao.quantidade || !dadosEdicao.valorUnitario}>{isLoading ? 'Salvando...' : 'Salvar Alterações'}</Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Detalhes da Venda - modal com design padronizado */}
+      <ModalRegistrarParcela
+        vendaId={registrarVendaId}
+        isOpen={isRegistrarModalOpen}
+        onOpenChange={(o) => setIsRegistrarModalOpen(o)}
+        onRegistered={async (atualizado) => {
+          // Atualiza lista local
+          setVendas(prev => prev.map(x => x.id === atualizado.id ? atualizado : x))
+          // Se for parcelado e já tiver pago todas as parcelas, finalize automaticamente
+          const installments = atualizado.installments ?? atualizado.numeroParcelas
+          const paid = atualizado.installmentsPaid ?? (atualizado.parcelas ? atualizado.parcelas.filter(p => p.status === 'pago').reduce((s, p) => s + (p.valor || 0), 0) : atualizado.amountPaid ?? 0)
+          if (installments && Number(installments) > 0) {
+            // installmentsPaid may be a count; if both are counts, use them, otherwise compare by value
+            if (typeof atualizado.installmentsPaid === 'number' && typeof atualizado.installments === 'number' && atualizado.installmentsPaid >= atualizado.installments) {
+              // Se backend ainda não marcou como finalizada, atualiza status
+              if (atualizado.status !== 'finalizada') {
+                const v = atualizado as Venda
+                try {
+                  await handleUpdateStatus(v, 'finalizada')
+                  toast({ title: 'Venda finalizada', description: `Venda #${v.id} finalizada automaticamente.` })
+                } catch (e) {
+                  console.error('Erro ao finalizar automaticamente após parcelas:', e)
+                }
+              }
+            }
+          }
+        }}
+      />
       <ModalDetalhesVenda
         venda={vendaSelecionada}
         isOpen={isDetalhesModalOpen}

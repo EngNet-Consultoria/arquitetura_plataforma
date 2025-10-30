@@ -2,7 +2,8 @@ import { Controller, Get, Post, Body, Param, Put } from '@nestjs/common';
 import { ReembolsoService } from '../application/reembolso/reembolso.service';
 
 interface CriarReembolsoDto {
-  funcionario: string;
+  membro: string;
+  tipo?: 'membro' | 'cliente';
   dataDespesa: string;
   categoria: string;
   valor: number;

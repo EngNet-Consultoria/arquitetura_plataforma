@@ -1,0 +1,10 @@
+{
+  "/_not-found/page": "/_not-found",
+  "/page": "/",
+  "/clientes/page": "/clientes",
+  "/reembolsos/page": "/reembolsos",
+  "/reembolsos/novo/page": "/reembolsos/novo",
+  "/relatorios/page": "/relatorios",
+  "/softwares/page": "/softwares",
+  "/vendas/page": "/vendas"
+}

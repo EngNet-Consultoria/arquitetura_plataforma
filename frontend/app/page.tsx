@@ -4,13 +4,13 @@ import Link from "next/link"
 import { DashboardLayout } from "@/components/dashboard-layout"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { ArrowDown, ArrowUp, DollarSign, Package, Receipt, Users, Loader2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, DollarSign, Database, Receipt, Users, Loader2 } from 'lucide-react'
 import { PageHeader } from "@/components/page-header"
 import { useAppContext } from "@/app/context/AppContext"
 import { useSPANavigation } from "@/hooks/use-spa-navigation"
 import { useEffect, useMemo, useState } from "react"
 import { vendaApi, type Venda } from "@/lib/api/vendas"
-import { produtoApi, type Produto } from "@/lib/api/estoque"
+import { softwareApi, type Software } from "@/lib/api/softwares"
 import { reembolsoAPI, type Reembolso } from "@/lib/api/reembolsos"
 
 export default function Dashboard() {
@@ -19,7 +19,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
   const [vendas, setVendas] = useState<Venda[]>([])
-  const [produtos, setProdutos] = useState<Produto[]>([])
+  const [softwares, setSoftwares] = useState<Software[]>([])
   const [reembolsos, setReembolsos] = useState<Reembolso[]>([])
   const [ativos, setAtivos] = useState<number | null>(null)
 
@@ -49,13 +49,13 @@ export default function Dashboard() {
       try {
         setLoading(true)
         setErro(null)
-        const [rvendas, rprodutos, rreembolsos, rusuarios] = await Promise.allSettled([
+        const [rvendas, rsoftwares, rreembolsos, rusuarios] = await Promise.allSettled([
           vendaApi.findAll(),
-          produtoApi.findAll(),
+          softwareApi.findAll(),
           reembolsoAPI.listarReembolsos(),
-          fetch('http://localhost:3001/users/active-count').then(r => r.ok ? r.json() : Promise.reject(new Error('users'))),
+          fetch("http://localhost:3001/users/active").then(r => r.json())
         ])
-
+        
         if (cancelado) return
 
         if (rvendas.status === "fulfilled") {
@@ -67,11 +67,11 @@ export default function Dashboard() {
           }))
           setVendas(normalizadas as Venda[])
         }
-        if (rprodutos.status === "fulfilled") setProdutos(Array.isArray(rprodutos.value) ? rprodutos.value : [])
+        if (rsoftwares.status === "fulfilled") setSoftwares(Array.isArray(rsoftwares.value) ? rsoftwares.value : [])
   if (rreembolsos.status === "fulfilled") setReembolsos(rreembolsos.value)
   if (rusuarios.status === "fulfilled") setAtivos(typeof rusuarios.value === 'number' ? rusuarios.value : Number(rusuarios.value))
 
-        if (rvendas.status === "rejected" || rprodutos.status === "rejected" || rreembolsos.status === "rejected" || rusuarios.status === "rejected") {
+        if (rvendas.status === "rejected" || rsoftwares.status === "rejected" || rreembolsos.status === "rejected" || rusuarios.status === "rejected") {
           setErro("Nem todos os dados puderam ser carregados. Verifique o backend.")
         }
       } catch (e: any) {
@@ -97,8 +97,8 @@ export default function Dashboard() {
   const reembolsosPendentes = useMemo(() => reembolsos.filter(r => r.status === 'pendente'), [reembolsos])
   const totalReembolsosPendentes = useMemo(() => reembolsosPendentes.reduce((acc, r) => acc + (r.valor || 0), 0), [reembolsosPendentes])
 
-  const totalItensEstoque = useMemo(() => produtos.reduce((acc, p) => acc + (p.quantidade || 0), 0), [produtos])
-  const baixoEstoqueCount = useMemo(() => produtos.filter(p => p.status === 'estoque_baixo').length, [produtos])
+  const totalSoftwares = useMemo(() => softwares.length, [softwares])
+  const valorTotalSoftwares = useMemo(() => softwares.reduce((acc: number, s: Software) => acc + Number(s.valor || 0), 0), [softwares])
 
   // Reembolsos recentes (até 5)
   const reembolsosRecentes = useMemo(() => {
@@ -162,21 +162,18 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        {/* Produtos em Estoque */}
-        <Card className="border-gray-800 bg-black">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-gray-300">Produtos em Estoque</CardTitle>
-              <Package className="h-4 w-4 text-orange-500" />
-            </div>
+        {/* Softwares Licenciados */}
+        <Card className="border-gray-800 bg-black/95 backdrop-blur supports-[backdrop-filter]:bg-black/60">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-300">Softwares Licenciados</CardTitle>
+            <Database className="h-4 w-4 text-gray-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-semibold text-white">
-              {loading ? <span className="inline-flex items-center text-gray-400"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Carregando…</span> : totalItensEstoque}
+            <div className="text-2xl font-bold text-white">
+              {loading ? <span className="inline-flex items-center text-gray-400"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Carregando…</span> : totalSoftwares}
             </div>
-            <p className="mt-1 flex items-center text-xs text-red-400">
-              <ArrowDown className="mr-1 h-3 w-3" />
-              {baixoEstoqueCount} com estoque baixo
+            <p className="text-xs text-gray-400">
+              Valor total: {loading ? "..." : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorTotalSoftwares)}
             </p>
           </CardContent>
         </Card>
@@ -206,7 +203,7 @@ export default function Dashboard() {
                 return (
                   <div key={r.id} className="flex items-center justify-between rounded-lg bg-gray-950 p-3">
                     <div>
-                      <p className="font-medium text-white">{r.funcionario} - {r.categoria}</p>
+                      <p className="font-medium text-white">{r.membro} - {r.categoria}</p>
                       <p className="text-xs text-gray-500">{quando}</p>
                     </div>
                     <div className="text-right">
@@ -240,7 +237,7 @@ export default function Dashboard() {
               className="w-full justify-start border-gray-800 text-gray-300 hover:bg-gray-950"
               asChild
             >
-              <a href="/estoque">Gerenciar Estoque</a>
+              <a href="/softwares">Gerenciar Softwares</a>
             </Button>
           </CardContent>
         </Card>

@@ -6,7 +6,10 @@ export class Reembolso {
   id!: number;
 
   @Column()
-  funcionario!: string;
+  membro!: string;
+
+  @Column({ default: 'membro' })
+  tipo!: string;
 
   @Column('date')
   dataDespesa!: Date;

@@ -5,24 +5,29 @@ interface CriarVendaDto {
   cliente: string;
   vendedor: string;
   dataVenda: string;
-  produto: string;
+  software: string;
   categoria: string;
   quantidade: number;
   valorUnitario: number;
   formaPagamento: string;
   observacoes?: string;
+  installments?: number;
+  amountPaid?: number;
 }
 
 interface AtualizarVendaDto {
   cliente?: string;
   vendedor?: string;
   dataVenda?: string;
-  produto?: string;
+  software?: string;
   categoria?: string;
   quantidade?: number;
   valorUnitario?: number;
   formaPagamento?: string;
   observacoes?: string;
+  installments?: number;
+  installmentsPaid?: number;
+  amountPaid?: number;
 }
 
 interface AtualizarStatusDto {
@@ -51,6 +56,7 @@ export class VendasController {
       // Importante: não converter para Date aqui. Enviar string 'YYYY-MM-DD' para coluna 'date'
       dataVenda: data.dataVenda as any,
       valorTotal,
+      numeroParcelas: (data as any).numeroParcelas ?? undefined,
     });
   }
 
@@ -73,6 +79,11 @@ export class VendasController {
   @Put(':id/status')
   atualizarStatus(@Param('id') id: string, @Body() data: AtualizarStatusDto) {
     return this.service.updateStatus(Number(id), data.status);
+  }
+
+  @Post(':id/installment')
+  registrarParcela(@Param('id') id: string, @Body() body: { amount: number }) {
+    return this.service.registerInstallment(Number(id), body.amount);
   }
 
   @Delete(':id')

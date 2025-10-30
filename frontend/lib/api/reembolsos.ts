@@ -2,7 +2,8 @@
 const API_BASE_URL = 'http://localhost:3001';
 
 export interface CriarReembolsoDto {
-  funcionario: string;
+  membro: string;
+  tipo?: 'membro' | 'cliente';
   dataDespesa: string;
   categoria: string;
   valor: number;
@@ -13,7 +14,8 @@ export interface CriarReembolsoDto {
 
 export interface Reembolso {
   id: number;
-  funcionario: string;
+  membro: string;
+  tipo?: 'membro' | 'cliente';
   dataDespesa: string;
   categoria: string;
   valor: number;
@@ -37,7 +39,8 @@ function normalizeValor(v: unknown): number {
 function normalizeReembolso(r: any): Reembolso {
   return {
     id: typeof r?.id === 'string' ? parseInt(r.id, 10) : r?.id ?? 0,
-    funcionario: r?.funcionario ?? '',
+    membro: r?.membro ?? r?.funcionario ?? '', // fallback para dados antigos se existirem
+    tipo: r?.tipo ?? r?.tipoPessoa ?? 'membro',
     dataDespesa: r?.dataDespesa ?? '',
     categoria: r?.categoria ?? '',
     valor: normalizeValor(r?.valor),
