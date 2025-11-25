@@ -1,222 +1,216 @@
 "use client"
 
+import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { DashboardLayout } from "@/components/dashboard-layout"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, X } from 'lucide-react'
-import { useMemo, useState } from "react"
-import { PageHeader } from "@/components/page-header"
-import { CurrencyInput } from "@/components/currency-input"
-import { Input } from "@/components/ui/input"
-import { useToast } from "@/hooks/use-toast"
+import { Loader2, ArrowLeft } from "lucide-react"
+import { useAppContext } from "@/app/context/AppContext"
+import { apiCreateReembolso, apiGetContratos } from "@/lib/api"
 
 export default function NovoReembolsoPage() {
-  const [anexos, setAnexos] = useState<string[]>([])
-  const [valor, setValor] = useState<number>(0)
-  const [categoria, setCategoria] = useState<string>("combustivel")
-  const { toast } = useToast()
+  const router = useRouter()
+  const { addNotification } = useAppContext()
+  
+  const [isLoading, setIsLoading] = useState(false)
+  const [loadingContratos, setLoadingContratos] = useState(true)
+  const [contratos, setContratos] = useState<any[]>([])
+  
+  // Estados do formulário
+  const [contratoId, setContratoId] = useState("")
+  const [categoria, setCategoria] = useState("")
+  const [valor, setValor] = useState("")
+  const [dataGasto, setDataGasto] = useState("")
+  const [descricao, setDescricao] = useState("")
+  const [justificativa, setJustificativa] = useState("")
 
-  const totalFormatado = useMemo(
-    () =>
-      (valor || 0).toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-        minimumFractionDigits: 2,
-      }),
-    [valor],
-  )
+  useEffect(() => {
+    carregarContratos()
+  }, [])
 
-  const adicionarAnexo = () => setAnexos((prev) => [...prev, `Comprovante-${prev.length + 1}.pdf`])
-  const removerAnexo = (index: number) => setAnexos((prev) => prev.filter((_, i) => i !== index))
-
-  const onSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    toast({
-      title: "Solicitação enviada",
-      description: "Sua solicitação de reembolso foi enviada para aprovação.",
-    })
+  const carregarContratos = async () => {
+    try {
+      const dados = await apiGetContratos()
+      setContratos(dados || [])
+    } catch (error) {
+      addNotification({
+        type: "error",
+        message: "Erro ao carregar contratos"
+      })
+    } finally {
+      setLoadingContratos(false)
+    }
   }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    if (!contratoId || !categoria || !valor || !dataGasto) {
+      addNotification({ type: "warning", message: "Preencha os campos obrigatórios!" })
+      return
+    }
+
+    setIsLoading(true)
+
+    try {
+      const valorNumerico = parseFloat(valor.replace(',', '.'))
+
+      await apiCreateReembolso({
+        contratoId,
+        categoria,
+        valor: isNaN(valorNumerico) ? 0 : valorNumerico,
+        dataGasto,
+        descricao,
+        justificativa,
+        status: "Pendente"
+      })
+
+      addNotification({ type: "success", message: "Reembolso solicitado com sucesso!" })
+      router.push("/reembolsos")
+
+    } catch (err: any) {
+      addNotification({ type: "error", message: err.message || "Erro ao solicitar reembolso" })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const inputClass = "w-full bg-gray-950 border border-gray-800 rounded-md px-3 py-2 text-white focus:outline-none focus:border-orange-500 transition-colors"
+  const labelClass = "block text-sm font-medium text-gray-300 mb-1"
 
   return (
     <DashboardLayout>
-      <PageHeader
-        title="Nova Solicitação de Reembolso"
-        description="Preencha os dados para solicitar o reembolso de despesas"
-        breadcrumbs={[
-          { label: "Início", href: "/" },
-          { label: "Reembolsos", href: "/reembolsos" },
-          { label: "Nova" },
-        ]}
-      />
+      <div className="max-w-4xl mx-auto">
+        {/* Cabeçalho */}
+        <div className="mb-6">
+          <button 
+            type="button"
+            onClick={() => router.back()} 
+            className="flex items-center text-gray-400 hover:text-white mb-2 transition-colors"
+          >
+            <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
+          </button>
+          <h1 className="text-2xl font-bold text-white">Novo Reembolso</h1>
+          <p className="text-gray-400">Solicit uma reembolso relacionado a um contrato</p>
+        </div>
 
-      <form onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-3">
-        {/* Form principal */}
-        <div className="lg:col-span-2">
-          <Card className="border-gray-800 bg-black">
-            <CardHeader>
-              <CardTitle className="text-white">Dados da Despesa</CardTitle>
-              <CardDescription className="text-gray-400">
-                Informe os detalhes da despesa que deseja reembolsar
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="funcionario" className="text-gray-300">
-                    Funcionário
-                  </Label>
-                  <Input
-                    id="funcionario"
-                    defaultValue="João Silva"
-                    className="border-gray-800 bg-gray-950 text-white"
-                    disabled
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="data" className="text-gray-300">
-                    Data da Despesa
-                  </Label>
-                  <Input id="data" type="date" className="border-gray-800 bg-gray-950 text-white" required />
-                </div>
+        {/* Formulário */}
+        <div className="bg-black border border-gray-800 rounded-lg p-6">
+          <h2 className="text-lg font-semibold text-white mb-6 border-b border-gray-800 pb-2">Detalhes do Reembolso</h2>
+          
+          {loadingContratos ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="animate-spin h-8 w-8 text-orange-500" />
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Contrato */}
+              <div>
+                <label className={labelClass}>Contrato Associado *</label>
+                <select 
+                  value={contratoId}
+                  onChange={(e) => setContratoId(e.target.value)}
+                  className={inputClass}
+                  required
+                >
+                  <option value="" disabled>Selecione um contrato...</option>
+                  {contratos.map(contrato => (
+                    <option key={contrato.id} value={contrato.id}>
+                      {contrato.descricao} - {contrato.cliente?.nome}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="categoria" className="text-gray-300">
-                    Categoria
-                  </Label>
-                  <Select defaultValue={categoria} onValueChange={setCategoria}>
-                    <SelectTrigger className="border-gray-800 bg-gray-950 text-white">
-                      <SelectValue placeholder="Selecione uma categoria" />
-                    </SelectTrigger>
-                    <SelectContent className="border-gray-800 bg-black text-gray-200">
-                      <SelectItem value="combustivel">Combustível</SelectItem>
-                      <SelectItem value="alimentacao">Alimentação</SelectItem>
-                      <SelectItem value="transporte">Transporte</SelectItem>
-                      <SelectItem value="hospedagem">Hospedagem</SelectItem>
-                      <SelectItem value="material">Material de Escritório</SelectItem>
-                      <SelectItem value="outros">Outros</SelectItem>
-                    </SelectContent>
-                  </Select>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Categoria */}
+                <div>
+                  <label className={labelClass}>Categoria *</label>
+                  <select 
+                    value={categoria}
+                    onChange={(e) => setCategoria(e.target.value)}
+                    className={inputClass}
+                    required
+                  >
+                    <option value="" disabled>Selecione...</option>
+                    <option value="Alimentação">Alimentação</option>
+                    <option value="Transporte">Transporte</option>
+                    <option value="Hospedagem">Hospedagem</option>
+                    <option value="Material">Material de Escritório</option>
+                    <option value="Outros">Outros</option>
+                  </select>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="valor" className="text-gray-300">
-                    Valor (R$)
-                  </Label>
-                  <CurrencyInput
-                    id="valor"
-                    value={valor}
-                    onValueChange={setValor}
-                    placeholder="R$ 0,00"
+
+                {/* Data do Gasto */}
+                <div>
+                  <label className={labelClass}>Data do Gasto *</label>
+                  <input 
+                    type="date" 
+                    value={dataGasto}
+                    onChange={(e) => setDataGasto(e.target.value)}
+                    className={inputClass}
                     required
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="descricao" className="text-gray-300">
-                  Descrição
-                </Label>
-                <Textarea
-                  id="descricao"
-                  placeholder="Descreva o motivo da despesa..."
-                  className="min-h-[100px] border-gray-800 bg-gray-950 text-white"
+              {/* Valor */}
+              <div>
+                <label className={labelClass}>Valor (R$) *</label>
+                <input 
+                  type="number" 
+                  step="0.01"
+                  placeholder="0.00"
+                  value={valor}
+                  onChange={(e) => setValor(e.target.value)}
+                  className={inputClass}
                   required
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="justificativa" className="text-gray-300">
-                  Justificativa Comercial
-                </Label>
-                <Textarea
-                  id="justificativa"
-                  placeholder="Explique como esta despesa beneficia a empresa..."
-                  className="min-h-[80px] border-gray-800 bg-gray-950 text-white"
+              {/* Descrição */}
+              <div>
+                <label className={labelClass}>Descrição</label>
+                <textarea 
+                  placeholder="Descreva o gasto..."
+                  value={descricao}
+                  onChange={(e) => setDescricao(e.target.value)}
+                  className={`${inputClass} min-h-[100px]`}
                 />
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Comprovantes */}
-          <Card className="mt-6 border-gray-800 bg-black">
-            <CardHeader>
-              <CardTitle className="text-white">Comprovantes</CardTitle>
-              <CardDescription className="text-gray-400">Anexe os comprovantes da despesa</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="rounded-lg border border-dashed border-gray-800 bg-gray-950 p-6 text-center">
-                <Upload className="mx-auto mb-2 h-6 w-6 text-orange-500" />
-                <p className="text-sm text-gray-300">
-                  Arraste e solte arquivos aqui ou{" "}
-                  <button className="font-medium text-orange-500 hover:text-orange-400" onClick={adicionarAnexo} type="button">
-                    clique para selecionar
-                  </button>
-                </p>
-                <p className="mt-1 text-xs text-gray-500">PDF, JPG, PNG até 5MB</p>
+              {/* Justificativa */}
+              <div>
+                <label className={labelClass}>Justificativa Comercial</label>
+                <textarea 
+                  placeholder="Por que esse reembolso foi necessário?"
+                  value={justificativa}
+                  onChange={(e) => setJustificativa(e.target.value)}
+                  className={`${inputClass} min-h-[100px]`}
+                />
               </div>
 
-              {anexos.length > 0 && (
-                <div className="space-y-2">
-                  {anexos.map((anexo, index) => (
-                    <div key={index} className="flex items-center justify-between rounded-lg bg-gray-950 p-2">
-                      <span className="text-sm text-white">{anexo}</span>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => removerAnexo(index)}
-                        className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
-                        type="button"
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+              {/* Botões de Ação */}
+              <div className="pt-4 flex gap-4">
+                <button 
+                  type="submit" 
+                  disabled={isLoading}
+                  className="flex items-center justify-center bg-orange-500 hover:bg-orange-600 text-white font-medium py-2 px-6 rounded-md transition-colors disabled:opacity-50 min-w-[160px] shadow-lg shadow-orange-500/20"
+                >
+                  {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : "Solicitar Reembolso"}
+                </button>
+                
+                <button 
+                  type="button" 
+                  onClick={() => router.back()}
+                  className="bg-transparent border border-gray-800 text-gray-300 hover:bg-gray-800/70 font-medium py-2 px-6 rounded-md transition-colors"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          )}
         </div>
-
-        {/* Resumo fixo */}
-        <div className="lg:sticky lg:top-24">
-          <Card className="border-gray-800 bg-black">
-            <CardHeader>
-              <CardTitle className="text-white">Resumo</CardTitle>
-              <CardDescription className="text-gray-400">Confira antes de enviar</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Status</span>
-                <span className="text-yellow-400">Rascunho</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Categoria</span>
-                <span className="text-white capitalize">{categoria}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Valor Total</span>
-                <span className="font-medium text-white">{totalFormatado}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Anexos</span>
-                <span className="text-white">{anexos.length}</span>
-              </div>
-              <div className="pt-2">
-                <Button className="w-full bg-orange-500 text-white hover:bg-orange-600" type="submit">
-                  Enviar Solicitação
-                </Button>
-              </div>
-              <Button variant="outline" className="w-full border-gray-800 text-gray-300 hover:bg-gray-950" type="button">
-                Salvar Rascunho
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </form>
+      </div>
     </DashboardLayout>
   )
 }
